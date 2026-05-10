@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"net/http"
 	"time"
+
+	"clash-gateway/sys"
 )
 
 type HealthResult struct {
@@ -13,14 +15,17 @@ type HealthResult struct {
 }
 
 func RunHealthCheck() []HealthResult {
+	sys.Log("engine", "RunHealthCheck: starting")
 	var results []HealthResult
 
 	// 1. Clash Mihomo process check
 	ts, err := GetTUNStatus()
 	if err != nil {
+		sys.LogError("engine", "health: GetTUNStatus", err)
 		results = append(results, HealthResult{"Clash进程", false, err.Error()})
 		return results
 	}
+	sys.LogInfo("engine", "health: TUN adapter=%v/%v clash=%v mihomo=%v", ts.AdapterExists, ts.AdapterStatus, ts.ClashRunning, ts.MihomoRunning)
 	if !ts.MihomoRunning {
 		results = append(results, HealthResult{"Clash进程", false, "verge-mihomo.exe 未运行"})
 		return results
@@ -44,9 +49,11 @@ func RunHealthCheck() []HealthResult {
 	// 4. DNS listener check
 	ds, err := GetDNSStatus()
 	if err != nil {
+		sys.LogError("engine", "health: GetDNSStatus", err)
 		results = append(results, HealthResult{"DNS监听", false, err.Error()})
 		return results
 	}
+	sys.LogInfo("engine", "health: DNS listening=%v isMihomo=%v canResolve=%v", ds.ListeningOn53, ds.IsMihomo, ds.CanResolve)
 	if !ds.ListeningOn53 || !ds.IsMihomo {
 		results = append(results, HealthResult{"DNS监听", false, "Mihomo 未监听 :53"})
 		return results
@@ -60,6 +67,7 @@ func RunHealthCheck() []HealthResult {
 	}
 	results = append(results, HealthResult{"外网连通", true, "正常"})
 
+	sys.LogOK("engine", "RunHealthCheck: all passed")
 	return results
 }
 
@@ -73,13 +81,17 @@ func checkInternetConnectivity() bool {
 	for _, url := range urls {
 		resp, err := client.Get(url)
 		if err != nil {
+			sys.LogInfo("engine", "health: internet check %s: %v", url, err)
 			continue
 		}
 		resp.Body.Close()
 		if resp.StatusCode == 200 {
+			sys.LogInfo("engine", "health: internet check %s: OK", url)
 			return true
 		}
+		sys.LogInfo("engine", "health: internet check %s: status %d", url, resp.StatusCode)
 	}
+	sys.Log("engine", "health: internet check: all URLs failed")
 	return false
 }
 

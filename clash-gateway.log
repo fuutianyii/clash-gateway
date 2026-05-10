@@ -1,0 +1,27 @@
+2026-05-10 05:49:06 [engine] IsGatewayOn: IPEnableRouter=false
+2026-05-10 05:49:06 [engine] GetTUNStatus: checking Mihomo adapter
+2026-05-10 05:49:08 [engine] Mihomo adapter status: Up
+2026-05-10 05:49:09 [engine] clash-verge process: true
+2026-05-10 05:49:09 [engine] verge-mihomo process: true
+2026-05-10 05:49:09 [engine] HasMihomoDefaultRoute (route print): true
+2026-05-10 05:49:09 [engine] GetDNSStatus: checking port 53
+2026-05-10 05:49:11 [engine] port 53 listeners: 1
+2026-05-10 05:49:12 [engine] port 53 PID=7456 isMihomo=true
+2026-05-10 05:49:12 [engine] DNS canResolve: true
+2026-05-10 05:49:17 [engine] health: internet check http://www.google.com: Get "http://www.google.com": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+2026-05-10 05:49:17 [engine] health: internet check http://www.baidu.com: OK
+2026-05-10 05:49:17 [engine] RunHealthCheck: starting
+2026-05-10 05:49:17 [engine] GetTUNStatus: checking Mihomo adapter
+2026-05-10 05:49:20 [engine] Mihomo adapter status: Up
+2026-05-10 05:49:20 [engine] clash-verge process: true
+2026-05-10 05:49:21 [engine] verge-mihomo process: true
+2026-05-10 05:49:21 [engine] health: TUN adapter=true/Up clash=true mihomo=true
+2026-05-10 05:49:22 [engine] HasMihomoDefaultRoute (route print): true
+2026-05-10 05:49:22 [engine] GetDNSStatus: checking port 53
+2026-05-10 05:49:23 [engine] port 53 listeners: 1
+2026-05-10 05:49:24 [engine] port 53 PID=7456 isMihomo=true
+2026-05-10 05:49:24 [engine] DNS canResolve: true
+2026-05-10 05:49:24 [engine] health: DNS listening=true isMihomo=true canResolve=true
+2026-05-10 05:49:29 [engine] health: internet check http://www.google.com: Get "http://www.google.com": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+2026-05-10 05:49:29 [engine] health: internet check http://www.baidu.com: OK
+2026-05-10 05:49:29 [engine] RunHealthCheck: all passed: OK

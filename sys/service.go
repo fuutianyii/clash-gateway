@@ -107,18 +107,25 @@ func SetServiceStartup(name string, auto bool) error {
 func EnsureRemoteAccessRunning() error {
 	status, err := GetServiceStatus(remoteAccessService)
 	if err != nil {
+		LogError("sys", "GetServiceStatus(RemoteAccess)", err)
 		return err
 	}
+	LogInfo("sys", "RemoteAccess status: %s", status)
 	if status != "Running" {
 		// Ensure service is not disabled (set to Automatic).
+		Log("sys", "RemoteAccess not running, configuring...")
 		SetServiceStartup(remoteAccessService, true)
 
 		// Windows Server requires RRAS to be configured before it can start.
-		configureRRAS()
+		if err := configureRRAS(); err != nil {
+			LogError("sys", "configureRRAS", err)
+		}
 
 		if err := StartService(remoteAccessService); err != nil {
+			LogError("sys", "StartService(RemoteAccess)", err)
 			return err
 		}
+		LogOK("sys", "RemoteAccess started")
 		time.Sleep(2 * time.Second)
 	}
 	return nil
@@ -128,10 +135,16 @@ func EnsureRemoteAccessRunning() error {
 // On Windows Server, the service is disabled until explicitly configured.
 func configureRRAS() error {
 	// Try netsh first (works on most versions)
+	Log("sys", "configureRRAS: trying netsh routing ip install")
 	_, err := RunPowerShell("netsh routing ip install 2>$null")
 	if err != nil {
+		LogError("sys", "netsh routing ip install", err)
 		// Fallback: try Install-RemoteAccess (Server 2016+)
+		Log("sys", "configureRRAS: trying Install-RemoteAccess fallback")
 		_, err = RunPowerShell("Install-RemoteAccess -VpnType RoutingOnly -WarningAction SilentlyContinue 2>$null")
+		if err != nil {
+			LogError("sys", "Install-RemoteAccess fallback", err)
+		}
 	}
 	return err
 }

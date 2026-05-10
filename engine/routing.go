@@ -13,10 +13,17 @@ type RoutingStatus struct {
 func GetRoutingStatus() (*RoutingStatus, error) {
 	routes, err := sys.GetDefaultRoutes()
 	if err != nil {
+		sys.LogError("engine", "GetDefaultRoutes", err)
 		return nil, err
 	}
+	sys.LogInfo("engine", "default routes found: %d", len(routes))
+	for _, r := range routes {
+		sys.LogInfo("engine", "  route: dest=%s nextHop=%s if=%s metric=%d", r.Destination, r.NextHop, r.Interface, r.Metric)
+	}
+
 	fwd, err := sys.GetInterfaceForwarding()
 	if err != nil {
+		sys.LogError("engine", "GetInterfaceForwarding", err)
 		return nil, err
 	}
 	rs := &RoutingStatus{
@@ -35,19 +42,28 @@ func GetRoutingStatus() (*RoutingStatus, error) {
 			}
 		}
 	}
+	sys.LogInfo("engine", "MihomoRouteOK=%v MihomoMetric=%d PhysicalMetric=%d", rs.MihomoRouteOK, rs.MihomoRouteMetric, rs.PhysicalRouteMetric)
 	return rs, nil
 }
 
 func IsMihomoRoutePreferred() bool {
-	// Primary: simple yes/no check (most reliable across PowerShell versions)
 	ok, err := sys.HasMihomoDefaultRoute()
+	if err != nil {
+		sys.LogError("engine", "HasMihomoDefaultRoute (route print)", err)
+	} else {
+		sys.LogInfo("engine", "HasMihomoDefaultRoute (route print): %v", ok)
+	}
 	if err == nil && ok {
 		return true
 	}
-	// Fallback: full routing status analysis
+	// Fallback
+	sys.Log("engine", "route print fallback failed, trying Get-NetRoute")
 	rs, err := GetRoutingStatus()
 	if err != nil {
+		sys.LogError("engine", "GetRoutingStatus fallback", err)
 		return false
 	}
-	return rs.MihomoRouteOK && rs.MihomoRouteMetric <= rs.PhysicalRouteMetric
+	result := rs.MihomoRouteOK && rs.MihomoRouteMetric <= rs.PhysicalRouteMetric
+	sys.LogInfo("engine", "IsMihomoRoutePreferred result: %v", result)
+	return result
 }
