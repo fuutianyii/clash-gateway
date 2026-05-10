@@ -22,6 +22,7 @@ func GetRoutingStatus() (*RoutingStatus, error) {
 	rs := &RoutingStatus{
 		DefaultRoutes:       routes,
 		InterfaceForwarding: fwd,
+		PhysicalRouteMetric: -1,
 	}
 	for _, r := range routes {
 		if r.Interface == "Mihomo" || r.NextHop == "198.18.0.2" {
@@ -29,7 +30,9 @@ func GetRoutingStatus() (*RoutingStatus, error) {
 			rs.MihomoRouteMetric = r.Metric
 		}
 		if r.Interface != "Mihomo" && r.Interface != "Loopback Pseudo-Interface 1" {
-			rs.PhysicalRouteMetric = r.Metric
+			if rs.PhysicalRouteMetric == -1 || r.Metric < rs.PhysicalRouteMetric {
+				rs.PhysicalRouteMetric = r.Metric
+			}
 		}
 	}
 	return rs, nil

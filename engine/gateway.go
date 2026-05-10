@@ -71,10 +71,8 @@ func IsGatewayOn() (bool, error) {
 	return status == "Running", nil
 }
 
-func GatewayForceOn() error {
-	if err := sys.SetIPEnableRouter(true); err != nil {
-		return fmt.Errorf("set IPEnableRouter: %w", err)
-	}
+func GatewayForceOn() {
+	sys.SetIPEnableRouter(true)
 	installed, _ := sys.CheckWindowsFeature("Routing")
 	if !installed {
 		_ = sys.InstallWindowsFeature("Routing")
@@ -84,15 +82,11 @@ func GatewayForceOn() error {
 	if !exists {
 		_ = AddFirewallRule()
 	}
-	return nil
 }
 
-func GatewayForceOff() error {
-	if err := sys.SetIPEnableRouter(false); err != nil {
-		return err
-	}
+func GatewayForceOff() {
+	sys.SetIPEnableRouter(false)
 	sys.StopService("RemoteAccess")
-	return nil
 }
 
 // Helpers for cmd/status.go
