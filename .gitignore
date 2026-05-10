@@ -1,0 +1,8 @@
+# Binary
+clash-gateway.exe
+
+# Logs
+clash-gateway.log
+
+# Claude Code local config
+.claude/
