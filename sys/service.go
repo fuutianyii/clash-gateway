@@ -111,6 +111,24 @@ func EnsureRemoteAccessRunning() error {
 		return err
 	}
 	LogInfo("sys", "RemoteAccess status: %s", status)
+
+	// If the service is in a transitional state, wait for it to settle.
+	if status == "StopPending" || status == "StartPending" {
+		Log("sys", "RemoteAccess is %s, waiting for stable state...", status)
+		for i := 0; i < 10; i++ {
+			time.Sleep(1 * time.Second)
+			status, err = GetServiceStatus(remoteAccessService)
+			if err != nil {
+				LogError("sys", "GetServiceStatus(RemoteAccess)", err)
+				return err
+			}
+			if status != "StopPending" && status != "StartPending" {
+				break
+			}
+		}
+		LogInfo("sys", "RemoteAccess status after wait: %s", status)
+	}
+
 	if status != "Running" {
 		// Ensure service is not disabled (set to Automatic).
 		Log("sys", "RemoteAccess not running, configuring...")
