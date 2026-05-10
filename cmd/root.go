@@ -21,3 +21,16 @@ func Execute() {
 		os.Exit(1)
 	}
 }
+
+func init() {
+	rootCmd.AddCommand(onCmd)
+	rootCmd.AddCommand(offCmd)
+	rootCmd.AddCommand(statusCmd)
+	rootCmd.AddCommand(showCmd)
+	rootCmd.AddCommand(healthCmd)
+	rootCmd.AddCommand(serveCmd)
+	rootCmd.AddCommand(installCmd)
+	rootCmd.AddCommand(uninstallCmd)
+	rootCmd.AddCommand(backupCmd)
+	rootCmd.AddCommand(restoreCmd)
+}
