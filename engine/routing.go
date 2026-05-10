@@ -1,0 +1,44 @@
+package engine
+
+import "clash-gateway/sys"
+
+type RoutingStatus struct {
+	DefaultRoutes       []sys.DefaultRoute
+	InterfaceForwarding []sys.InterfaceForwarding
+	MihomoRouteOK       bool
+	MihomoRouteMetric   int
+	PhysicalRouteMetric int
+}
+
+func GetRoutingStatus() (*RoutingStatus, error) {
+	routes, err := sys.GetDefaultRoutes()
+	if err != nil {
+		return nil, err
+	}
+	fwd, err := sys.GetInterfaceForwarding()
+	if err != nil {
+		return nil, err
+	}
+	rs := &RoutingStatus{
+		DefaultRoutes:       routes,
+		InterfaceForwarding: fwd,
+	}
+	for _, r := range routes {
+		if r.Interface == "Mihomo" || r.NextHop == "198.18.0.2" {
+			rs.MihomoRouteOK = true
+			rs.MihomoRouteMetric = r.Metric
+		}
+		if r.Interface != "Mihomo" && r.Interface != "Loopback Pseudo-Interface 1" {
+			rs.PhysicalRouteMetric = r.Metric
+		}
+	}
+	return rs, nil
+}
+
+func IsMihomoRoutePreferred() bool {
+	rs, err := GetRoutingStatus()
+	if err != nil {
+		return false
+	}
+	return rs.MihomoRouteOK && rs.MihomoRouteMetric <= rs.PhysicalRouteMetric
+}
