@@ -39,6 +39,12 @@ func GetRoutingStatus() (*RoutingStatus, error) {
 }
 
 func IsMihomoRoutePreferred() bool {
+	// Primary: simple yes/no check (most reliable across PowerShell versions)
+	ok, err := sys.HasMihomoDefaultRoute()
+	if err == nil && ok {
+		return true
+	}
+	// Fallback: full routing status analysis
 	rs, err := GetRoutingStatus()
 	if err != nil {
 		return false

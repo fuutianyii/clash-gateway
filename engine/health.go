@@ -64,13 +64,23 @@ func RunHealthCheck() []HealthResult {
 }
 
 func checkInternetConnectivity() bool {
-	client := &http.Client{Timeout: 5 * time.Second}
-	resp, err := client.Get("http://www.google.com")
-	if err != nil {
-		return false
+	urls := []string{
+		"http://www.google.com",
+		"http://www.baidu.com",
+		"http://httpbin.org/get",
 	}
-	resp.Body.Close()
-	return resp.StatusCode == 200
+	client := &http.Client{Timeout: 5 * time.Second}
+	for _, url := range urls {
+		resp, err := client.Get(url)
+		if err != nil {
+			continue
+		}
+		resp.Body.Close()
+		if resp.StatusCode == 200 {
+			return true
+		}
+	}
+	return false
 }
 
 func IsHealthy() bool {

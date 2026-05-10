@@ -127,6 +127,17 @@ func GetTCPListeners(port int) ([]TCPListener, error) {
 	return results, nil
 }
 
+// HasMihomoDefaultRoute checks if there is a default route via the Mihomo TUN gateway (198.18.0.2).
+// Uses a simple yes/no query to avoid JSON parsing issues across PowerShell versions.
+func HasMihomoDefaultRoute() (bool, error) {
+	script := `$r = Get-NetRoute -DestinationPrefix '0.0.0.0/0' -AddressFamily IPv4 | Where-Object { $_.NextHop -eq '198.18.0.2' }; if ($r) { 'yes' } else { 'no' }`
+	out, err := RunPowerShell(script)
+	if err != nil {
+		return false, err
+	}
+	return strings.TrimSpace(out) == "yes", nil
+}
+
 func GetAdapterStatus(name string) (string, error) {
 	escaped := strings.ReplaceAll(name, "'", "''")
 	script := `$adapter = Get-NetAdapter -Name '` + escaped + `' -ErrorAction SilentlyContinue; if ($adapter) { Write-Output $adapter.Status } else { Write-Output 'NotFound' }`
