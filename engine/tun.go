@@ -1,6 +1,10 @@
 package engine
 
-import "clash-gateway/sys"
+import (
+	"time"
+
+	"clash-gateway/sys"
+)
 
 type TUNStatus struct {
 	AdapterExists bool
@@ -11,14 +15,28 @@ type TUNStatus struct {
 
 func GetTUNStatus() (*TUNStatus, error) {
 	sys.Log("engine", "GetTUNStatus: checking Mihomo adapter")
-	status, err := sys.GetAdapterStatus("Mihomo")
-	if err != nil {
-		sys.LogError("engine", "GetAdapterStatus(Mihomo)", err)
-		return nil, err
-	}
-	sys.LogInfo("engine", "Mihomo adapter status: %s", status)
 	ts := &TUNStatus{}
-	if status != "NotFound" {
+
+	// Retry adapter check — the TUN adapter may take a few seconds to appear after Clash starts.
+	var status string
+	var err error
+	for attempt := 1; attempt <= 5; attempt++ {
+		status, err = sys.GetAdapterStatus("Mihomo")
+		if err != nil {
+			sys.LogError("engine", "GetAdapterStatus(Mihomo)", err)
+			sys.LogInfo("engine", "GetAdapterStatus attempt %d failed, retrying...", attempt)
+			return nil, err
+		}
+		sys.LogInfo("engine", "Mihomo adapter status (attempt %d): %s", attempt, status)
+		if status != "NotFound" && status != "" {
+			break
+		}
+		if attempt < 5 {
+			time.Sleep(2 * time.Second)
+		}
+	}
+
+	if status != "NotFound" && status != "" {
 		ts.AdapterExists = true
 		ts.AdapterStatus = status
 	}

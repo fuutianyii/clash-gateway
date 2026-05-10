@@ -77,7 +77,7 @@ func checkInternetConnectivity() bool {
 		"http://www.baidu.com",
 		"http://httpbin.org/get",
 	}
-	client := &http.Client{Timeout: 5 * time.Second}
+	client := &http.Client{Timeout: 10 * time.Second}
 	for _, url := range urls {
 		resp, err := client.Get(url)
 		if err != nil {
