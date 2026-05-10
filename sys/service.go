@@ -110,10 +110,28 @@ func EnsureRemoteAccessRunning() error {
 		return err
 	}
 	if status != "Running" {
+		// Ensure service is not disabled (set to Automatic).
+		SetServiceStartup(remoteAccessService, true)
+
+		// Windows Server requires RRAS to be configured before it can start.
+		configureRRAS()
+
 		if err := StartService(remoteAccessService); err != nil {
 			return err
 		}
 		time.Sleep(2 * time.Second)
 	}
 	return nil
+}
+
+// configureRRAS installs the IP routing component so RemoteAccess can start.
+// On Windows Server, the service is disabled until explicitly configured.
+func configureRRAS() error {
+	// Try netsh first (works on most versions)
+	_, err := RunPowerShell("netsh routing ip install 2>$null")
+	if err != nil {
+		// Fallback: try Install-RemoteAccess (Server 2016+)
+		_, err = RunPowerShell("Install-RemoteAccess -VpnType RoutingOnly -WarningAction SilentlyContinue 2>$null")
+	}
+	return err
 }

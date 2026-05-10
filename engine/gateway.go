@@ -22,7 +22,9 @@ func GatewayOn() error {
 	}
 
 	if err := sys.EnsureRemoteAccessRunning(); err != nil {
-		return fmt.Errorf("start RemoteAccess: %w", err)
+		// RemoteAccess may fail on some Windows Server versions (e.g. 2016).
+		// Basic IP forwarding still works with just IPEnableRouter=1.
+		// Don't block — continue with the remaining steps.
 	}
 
 	exists, err := FirewallRuleExists()
@@ -61,14 +63,7 @@ func IsGatewayOn() (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	if !ipFwd {
-		return false, nil
-	}
-	status, err := sys.GetServiceStatus("RemoteAccess")
-	if err != nil {
-		return false, err
-	}
-	return status == "Running", nil
+	return ipFwd, nil
 }
 
 func GatewayForceOn() {
