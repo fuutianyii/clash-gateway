@@ -116,10 +116,8 @@ func EnsureRemoteAccessRunning() error {
 		Log("sys", "RemoteAccess not running, configuring...")
 		SetServiceStartup(remoteAccessService, true)
 
-		// Windows Server requires RRAS to be configured before it can start.
-		if err := configureRRAS(); err != nil {
-			LogError("sys", "configureRRAS", err)
-		}
+		// Windows Server may require RRAS to be configured before it can start.
+		configureRRAS()
 
 		if err := StartService(remoteAccessService); err != nil {
 			LogError("sys", "StartService(RemoteAccess)", err)
@@ -132,19 +130,44 @@ func EnsureRemoteAccessRunning() error {
 }
 
 // configureRRAS installs the IP routing component so RemoteAccess can start.
-// On Windows Server, the service is disabled until explicitly configured.
-func configureRRAS() error {
-	// Try netsh first (works on most versions)
+// On Windows Server, the service may be disabled until explicitly configured.
+// All methods are best-effort — the service may start successfully even if they fail.
+func configureRRAS() {
+	// Method 1: netsh routing (works on most versions, deprecated on newer)
 	Log("sys", "configureRRAS: trying netsh routing ip install")
 	_, err := RunPowerShell("netsh routing ip install 2>$null")
 	if err != nil {
-		LogError("sys", "netsh routing ip install", err)
-		// Fallback: try Install-RemoteAccess (Server 2016+)
-		Log("sys", "configureRRAS: trying Install-RemoteAccess fallback")
+		LogInfo("sys", "configureRRAS: netsh routing ip install unavailable: %v", err)
+	} else {
+		LogOK("sys", "configureRRAS: netsh routing ip install")
+		return
+	}
+
+	// Method 2: dism /online /enable-feature (Server 2019+)
+	Log("sys", "configureRRAS: trying dism routing feature")
+	_, err = RunPowerShell("dism /online /enable-feature /featurename:Routing /all /quiet /norestart 2>$null")
+	if err != nil {
+		LogInfo("sys", "configureRRAS: dism routing feature unavailable: %v", err)
+	} else {
+		LogOK("sys", "configureRRAS: dism routing feature")
+		return
+	}
+
+	// Method 3: Install-RemoteAccess cmdlet (only if RemoteAccess module is available)
+	Log("sys", "configureRRAS: checking Install-RemoteAccess availability")
+	exists, _ := RunPowerShell("Get-Command Install-RemoteAccess -ErrorAction SilentlyContinue; if ($?) { Write-Output 'yes' } else { Write-Output 'no' }")
+	if exists == "yes" {
+		Log("sys", "configureRRAS: trying Install-RemoteAccess")
 		_, err = RunPowerShell("Install-RemoteAccess -VpnType RoutingOnly -WarningAction SilentlyContinue 2>$null")
 		if err != nil {
-			LogError("sys", "Install-RemoteAccess fallback", err)
+			LogInfo("sys", "configureRRAS: Install-RemoteAccess failed: %v", err)
+		} else {
+			LogOK("sys", "configureRRAS: Install-RemoteAccess")
+			return
 		}
+	} else {
+		LogInfo("sys", "configureRRAS: Install-RemoteAccess cmdlet not available, skipping")
 	}
-	return err
+
+	LogInfo("sys", "configureRRAS: all methods tried, continuing (service may still start)")
 }

@@ -2,8 +2,7 @@ package engine
 
 import (
 	"fmt"
-	"net/http"
-	"time"
+	"strings"
 
 	"clash-gateway/sys"
 )
@@ -71,28 +70,18 @@ func RunHealthCheck() []HealthResult {
 	return results
 }
 
+// checkInternetConnectivity uses PowerShell's Invoke-WebRequest to avoid
+// Go HTTP client + Mihomo TUN adapter incompatibility (EOF errors).
 func checkInternetConnectivity() bool {
-	urls := []string{
-		"http://www.google.com",
-		"http://www.baidu.com",
-		"http://httpbin.org/get",
+	script := `$urls = @('http://www.baidu.com', 'http://www.google.com', 'http://httpbin.org/get'); foreach ($u in $urls) { try { $r = Invoke-WebRequest -Uri $u -TimeoutSec 10 -UseBasicParsing -ErrorAction Stop; if ($r.StatusCode -eq 200) { Write-Output 'OK'; break } } catch {} }; Write-Output 'DONE'`
+	out, err := sys.RunPowerShell(script)
+	if err != nil {
+		sys.LogInfo("engine", "health: internet check powershell error: %v", err)
+		return false
 	}
-	client := &http.Client{Timeout: 10 * time.Second}
-	for _, url := range urls {
-		resp, err := client.Get(url)
-		if err != nil {
-			sys.LogInfo("engine", "health: internet check %s: %v", url, err)
-			continue
-		}
-		resp.Body.Close()
-		if resp.StatusCode == 200 {
-			sys.LogInfo("engine", "health: internet check %s: OK", url)
-			return true
-		}
-		sys.LogInfo("engine", "health: internet check %s: status %d", url, resp.StatusCode)
-	}
-	sys.Log("engine", "health: internet check: all URLs failed")
-	return false
+	result := strings.Contains(out, "OK")
+	sys.LogInfo("engine", "health: internet check: %v", result)
+	return result
 }
 
 func IsHealthy() bool {
