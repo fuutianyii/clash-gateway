@@ -138,7 +138,7 @@ func HasMihomoDefaultRoute() (bool, error) {
 	lines := strings.Split(out, "\n")
 	for _, line := range lines {
 		fields := strings.Fields(line)
-		if len(fields) >= 4 && fields[0] == "0.0.0.0" && fields[3] == "198.18.0.2" {
+		if len(fields) >= 3 && fields[0] == "0.0.0.0" && fields[2] == "198.18.0.2" {
 			return true, nil
 		}
 	}
